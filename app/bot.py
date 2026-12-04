@@ -1152,6 +1152,32 @@ async def ejecutar_herramienta(nombre: str, args: dict,
                     await api.confirmar_reserva(reserva_id)
                     reserva["status"] = "confirmed"
                     print(f"[Bot] Reserva #{reserva_id} confirmada OK")
+                    # ── Notificar al local (número configurado en el panel) ──
+                    _numero_local = rest_config.get("notif_wa_numero") or os.getenv("NUMERO_LOCAL_WA")
+                    if _numero_local:
+                        try:
+                            from .whatsapp import enviar_mensaje as _enviar
+                            _phone_id = session_id.split(":")[0] if ":" in session_id else ""
+                            _nombre_cliente = _get_sesion(session_id).get("nombre", args.get("name", "Cliente"))
+                            _fecha   = args.get("date", "")
+                            _hora    = args.get("time", "")
+                            _personas = args.get("guests", "")
+                            _sector  = args.get("sector", "")
+                            _nota    = args.get("message", "")
+                            _texto = (
+                                f"📋 *Nueva reserva #{reserva_id}*\n"
+                                f"👤 {_nombre_cliente}\n"
+                                f"📅 {_fecha} a las {_hora}\n"
+                                f"👥 {_personas} personas"
+                            )
+                            if _sector:
+                                _texto += f"\n📍 {_sector}"
+                            if _nota:
+                                _texto += f"\n💬 {_nota}"
+                            await _enviar(_numero_local, _texto, _phone_id)
+                            print(f"[Bot] Notificación de reserva enviada al local ({_numero_local})")
+                        except Exception as _ne:
+                            print(f"[Bot] No se pudo notificar al local: {_ne}")
                 except Exception as e:
                     import httpx as _httpx
                     if isinstance(e, _httpx.HTTPStatusError):
