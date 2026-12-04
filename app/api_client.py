@@ -214,7 +214,7 @@ class ApiClient:
             data["imagen_b64"]  = imagen_b64
             data["imagen_mime"] = imagen_mime
         try:
-            async with httpx.AsyncClient(timeout=10) as client:
+            async with httpx.AsyncClient(timeout=20) as client:
                 r = await client.post(
                     f"{self._url}/wa/mensajes/registrar",
                     json=data,
