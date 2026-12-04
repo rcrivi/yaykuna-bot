@@ -1143,7 +1143,17 @@ async def ejecutar_herramienta(nombre: str, args: dict,
 
         elif nombre == "crear_reserva":
             canal   = _get_sesion(session_id).get("canal", "WhatsApp")
-            reserva = await api.crear_reserva_publica(args, canal=canal)
+            print(f"[Bot] crear_reserva args={json.dumps(args, ensure_ascii=False)}")
+            try:
+                reserva = await api.crear_reserva_publica(args, canal=canal)
+            except Exception as _ce:
+                import httpx as _hx
+                if isinstance(_ce, _hx.HTTPStatusError):
+                    print(f"[Bot] crear_reserva HTTP {_ce.response.status_code}: {_ce.response.text[:300]}")
+                else:
+                    print(f"[Bot] crear_reserva error: {type(_ce).__name__}: {_ce}")
+                raise
+            print(f"[Bot] crear_reserva respuesta={json.dumps(reserva, ensure_ascii=False)}")
             reserva_id = reserva.get("id")
             if reserva_id:
                 # Guardar en sesion para que el loop de followup sepa que hubo transaccion
@@ -1164,16 +1174,18 @@ async def ejecutar_herramienta(nombre: str, args: dict,
                             _personas = args.get("guests", "")
                             _sector  = args.get("sector", "")
                             _nota    = args.get("message", "")
+                            _resto_nombre = rest_config.get("nombre", "el local")
                             _texto = (
-                                f"📋 *Nueva reserva #{reserva_id}*\n"
-                                f"👤 {_nombre_cliente}\n"
+                                f"🍽️ *Equipo {_resto_nombre}*, hay una nueva reserva:\n\n"
+                                f"📋 Reserva #{reserva_id}\n"
+                                f"👤 Cliente: {_nombre_cliente}\n"
                                 f"📅 {_fecha} a las {_hora}\n"
                                 f"👥 {_personas} personas"
                             )
                             if _sector:
-                                _texto += f"\n📍 {_sector}"
+                                _texto += f"\n📍 Sector: {_sector}"
                             if _nota:
-                                _texto += f"\n💬 {_nota}"
+                                _texto += f"\n💬 Nota: {_nota}"
                             await _enviar(_numero_local, _texto, _phone_id)
                             print(f"[Bot] Notificación de reserva enviada al local ({_numero_local})")
                         except Exception as _ne:
