@@ -1163,7 +1163,11 @@ async def ejecutar_herramienta(nombre: str, args: dict,
                     reserva["status"] = "confirmed"
                     print(f"[Bot] Reserva #{reserva_id} confirmada OK")
                     # ── Notificar al local (número configurado en el panel) ──
-                    _numero_local = rest_config.get("notif_wa_numero") or os.getenv("NUMERO_LOCAL_WA")
+                    try:
+                        _api_cfg = await api.get_config_publico()
+                    except Exception:
+                        _api_cfg = {}
+                    _numero_local = _api_cfg.get("notif_wa_numero") or rest_config.get("notif_wa_numero") or os.getenv("NUMERO_LOCAL_WA")
                     if _numero_local:
                         try:
                             from .whatsapp import enviar_mensaje as _enviar
